@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Matches the generic USB Mass Storage device class (8),
+        SCSI subclass (6), Bulk-Only Transport protocol (80).
+        This covers the vast majority of flash drives regardless
+        of vendor, so the app doesn't need a per-vendor allowlist.
+    -->
+    <usb-device
+        class="8"
+        subclass="6"
+        protocol="80" />
+</resources>
