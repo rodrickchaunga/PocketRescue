@@ -50,7 +50,7 @@ dependencies {
     implementation("androidx.navigation:navigation-compose:2.7.7")
 
     // USB Mass Storage access (no root needed)
-    implementation("com.github.magnusja:libaums:0.12.0")
+    implementation("me.jahnen.libaums:core:0.10.0")
 
     // Local scan history
     implementation("androidx.room:room-runtime:2.6.1")

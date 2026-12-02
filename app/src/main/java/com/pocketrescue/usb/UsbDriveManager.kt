@@ -8,7 +8,7 @@ import android.content.IntentFilter
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import android.os.Build
-import com.github.mjdev.libaums.UsbMassStorageDevice
+import me.jahnen.libaums.core.UsbMassStorageDevice
 
 /**
  * Wraps libaums + Android's UsbManager permission flow into one place.
