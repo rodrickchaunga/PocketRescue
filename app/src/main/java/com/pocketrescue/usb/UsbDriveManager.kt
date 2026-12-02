@@ -114,7 +114,7 @@ fun UsbMassStorageDevice.toDriveInfo(): DriveInfo {
         vendorId = usbDevice.vendorId,
         productId = usbDevice.productId,
         productName = usbDevice.productName,
-        reportedCapacityBytes = blockDevice.blocks * blockDevice.blockSize,
+        reportedCapacityBytes = fs.capacity,
         filesystemType = fs.type.toString(),
         freeSpaceBytes = fs.freeSpace,
         usedSpaceBytes = fs.capacity - fs.freeSpace

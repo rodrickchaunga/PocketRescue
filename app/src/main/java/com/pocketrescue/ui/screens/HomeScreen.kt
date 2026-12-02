@@ -2,14 +2,14 @@ package com.pocketrescue.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Usb
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.github.mjdev.libaums.UsbMassStorageDevice
+import me.jahnen.libaums.core.UsbMassStorageDevice
 import com.pocketrescue.usb.DriveInfo
 import com.pocketrescue.usb.UsbDriveManager
 import com.pocketrescue.usb.toDriveInfo
@@ -47,9 +47,6 @@ fun HomeScreen(onDriveReady: (UsbMassStorageDevice, DriveInfo) -> Unit) {
             return
         }
 
-        // V1 assumption: one drive at a time. If more than one mass-storage
-        // device is attached, we take the first and surface a note — a
-        // multi-drive selector can be added later if it's ever needed.
         val device = drives.first()
 
         driveManager.requestPermission(
@@ -82,7 +79,7 @@ fun HomeScreen(onDriveReady: (UsbMassStorageDevice, DriveInfo) -> Unit) {
         verticalArrangement = Arrangement.Center
     ) {
         Icon(
-            imageVector = Icons.Default.Usb,
+            imageVector = Icons.Default.Build,
             contentDescription = null,
             modifier = Modifier.size(72.dp)
         )

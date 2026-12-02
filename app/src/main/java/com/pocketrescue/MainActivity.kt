@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import com.github.mjdev.libaums.UsbMassStorageDevice
+import me.jahnen.libaums.core.UsbMassStorageDevice
 import com.pocketrescue.ui.screens.DriveInfoScreen
 import com.pocketrescue.ui.screens.HomeScreen
 import com.pocketrescue.ui.theme.PocketRescueTheme
