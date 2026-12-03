@@ -10,7 +10,7 @@ android {
 
     defaultConfig {
         applicationId = "com.pocketrescue"
-        minSdk = 26 // OTG host mode needs a reasonably modern API level
+        minSdk = 26
         targetSdk = 34
         versionCode = 1
         versionName = "1.0"
@@ -31,15 +31,30 @@ android {
         jvmTarget = "17"
     }
 
+    signingConfigs {
+        create("release") {
+            val keystorePath = System.getenv("KEYSTORE_PATH")
+            if (keystorePath != null) {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("KEYSTORE_PASSWORD") ?: "pocketrescue123"
+                keyAlias = "pocketrescue"
+                keyPassword = System.getenv("KEYSTORE_PASSWORD") ?: "pocketrescue123"
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("release")
+        }
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }
 
 dependencies {
-    // Compose
     implementation(platform("androidx.compose:compose-bom:2024.06.00"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
@@ -49,10 +64,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.1")
     implementation("androidx.navigation:navigation-compose:2.7.7")
 
-    // USB Mass Storage access (no root needed)
     implementation("me.jahnen.libaums:core:0.10.0")
 
-    // Local scan history
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")
     kapt("androidx.room:room-compiler:2.6.1")

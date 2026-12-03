@@ -38,7 +38,7 @@ class UsbDriveManager(private val context: Context) {
                         } else {
                             onError?.invoke("Device granted permission but libaums couldn't match it to a mass-storage device.")
                         }
-                    } catch (e: Exception) {
+                    } catch (e: Throwable) {
                         Log.e("PocketRescue", "Error initializing USB mass storage device", e)
                         onError?.invoke("Failed to initialize drive: ${e.javaClass.simpleName} - ${e.message}")
                     }
@@ -62,7 +62,7 @@ class UsbDriveManager(private val context: Context) {
     fun scanForDrives(): List<UsbMassStorageDevice> {
         return try {
             UsbMassStorageDevice.getMassStorageDevices(context).toList()
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             Log.e("PocketRescue", "Error scanning for drives", e)
             emptyList()
         }
