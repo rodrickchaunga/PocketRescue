@@ -17,26 +17,49 @@ import com.pocketrescue.usb.DriveInfo
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CrashLogger.install(this)
+
         setContent {
             PocketRescueTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     var connectedDrive by remember {
                         mutableStateOf<Pair<UsbMassStorageDevice, DriveInfo>?>(null)
                     }
-                    var showDebug by remember { mutableStateOf(false) }
+                    var screen by remember { mutableStateOf("home") }
 
                     Column(modifier = Modifier.fillMaxSize()) {
                         Box(modifier = Modifier.weight(1f)) {
-                            when {
-                                showDebug -> UsbDebugScreen()
-                                connectedDrive != null -> DriveInfoScreen(info = connectedDrive!!.second)
-                                else -> HomeScreen(onDriveReady = { device, info ->
-                                    connectedDrive = device to info
-                                })
+                            when (screen) {
+                                "debug" -> UsbDebugScreen()
+                                "crash" -> {
+                                    val crashText = CrashLogger.readLastCrash(this@MainActivity)
+                                        ?: "No crash log found yet."
+                                    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+                                        Text(crashText)
+                                    }
+                                }
+                                else -> {
+                                    if (connectedDrive != null) {
+                                        DriveInfoScreen(info = connectedDrive!!.second)
+                                    } else {
+                                        HomeScreen(onDriveReady = { device, info ->
+                                            connectedDrive = device to info
+                                        })
+                                    }
+                                }
                             }
                         }
-                        TextButton(onClick = { showDebug = !showDebug }) {
-                            Text(if (showDebug) "Back" else "Show Raw USB Debug Info")
+                        Row {
+                            TextButton(onClick = {
+                                screen = if (screen == "debug") "home" else "debug"
+                            }) {
+                                Text(if (screen == "debug") "Back" else "Raw USB Debug")
+                            }
+                            TextButton(onClick = {
+                                screen = if (screen == "crash") "home" else "crash"
+                            }) {
+                                Text(if (screen == "crash") "Back" else "View Last Crash")
+                            }
                         }
                     }
                 }
