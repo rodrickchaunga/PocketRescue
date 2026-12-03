@@ -19,7 +19,7 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-            - name: Decode keystore
+      - name: Decode keystore
         run: echo "${{ secrets.KEYSTORE_BASE64 }}" | tr -d '\n\r\t ' | base64 -d --ignore-garbage > ${{ runner.temp }}/pocketrescue.keystore
 
       - name: Set up Gradle
