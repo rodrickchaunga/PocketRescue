@@ -8,15 +8,9 @@ import android.content.IntentFilter
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import android.os.Build
+import android.util.Log
 import me.jahnen.libaums.core.UsbMassStorageDevice
 
-/**
- * Wraps libaums + Android's UsbManager permission flow into one place.
- *
- * Usage from a Composable / ViewModel:
- *   val driveManager = remember { UsbDriveManager(context) }
- *   driveManager.scanForDrives { device -> driveManager.requestPermission(device) }
- */
 class UsbDriveManager(private val context: Context) {
 
     private val usbManager = context.getSystemService(Context.USB_SERVICE) as UsbManager
@@ -24,6 +18,7 @@ class UsbDriveManager(private val context: Context) {
 
     private var onPermissionGranted: ((UsbMassStorageDevice) -> Unit)? = null
     private var onPermissionDenied: (() -> Unit)? = null
+    private var onError: ((String) -> Unit)? = null
 
     private val permissionReceiver = object : BroadcastReceiver() {
         override fun onReceive(ctx: Context, intent: Intent) {
@@ -34,13 +29,18 @@ class UsbDriveManager(private val context: Context) {
                 val granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
 
                 if (granted && device != null) {
-                    val massStorageDevices = UsbMassStorageDevice.getMassStorageDevices(context)
-                    val match = massStorageDevices.firstOrNull { it.usbDevice == device }
-                    if (match != null) {
-                        match.init() // opens the device + mounts the first partition's filesystem
-                        onPermissionGranted?.invoke(match)
-                    } else {
-                        onPermissionDenied?.invoke()
+                    try {
+                        val massStorageDevices = UsbMassStorageDevice.getMassStorageDevices(context)
+                        val match = massStorageDevices.firstOrNull { it.usbDevice == device }
+                        if (match != null) {
+                            match.init()
+                            onPermissionGranted?.invoke(match)
+                        } else {
+                            onError?.invoke("Device granted permission but libaums couldn't match it to a mass-storage device.")
+                        }
+                    } catch (e: Exception) {
+                        Log.e("PocketRescue", "Error initializing USB mass storage device", e)
+                        onError?.invoke("Failed to initialize drive: ${e.javaClass.simpleName} - ${e.message}")
                     }
                 } else {
                     onPermissionDenied?.invoke()
@@ -59,19 +59,24 @@ class UsbDriveManager(private val context: Context) {
         }
     }
 
-    /** Returns all mass-storage-class devices currently plugged in (permission not yet granted). */
     fun scanForDrives(): List<UsbMassStorageDevice> {
-        return UsbMassStorageDevice.getMassStorageDevices(context).toList()
+        return try {
+            UsbMassStorageDevice.getMassStorageDevices(context).toList()
+        } catch (e: Exception) {
+            Log.e("PocketRescue", "Error scanning for drives", e)
+            emptyList()
+        }
     }
 
-    /** Triggers the system "Allow app to access USB device?" dialog. */
     fun requestPermission(
         device: UsbMassStorageDevice,
         onGranted: (UsbMassStorageDevice) -> Unit,
-        onDenied: () -> Unit
+        onDenied: () -> Unit,
+        onErrorCallback: (String) -> Unit = {}
     ) {
         onPermissionGranted = onGranted
         onPermissionDenied = onDenied
+        onError = onErrorCallback
 
         val pendingIntentFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             PendingIntent.FLAG_MUTABLE
@@ -93,10 +98,6 @@ class UsbDriveManager(private val context: Context) {
     }
 }
 
-/**
- * Basic info pulled straight from the USB descriptor + mounted filesystem.
- * Used by the Drive Info screen (spec section 3.1).
- */
 data class DriveInfo(
     val vendorId: Int,
     val productId: Int,

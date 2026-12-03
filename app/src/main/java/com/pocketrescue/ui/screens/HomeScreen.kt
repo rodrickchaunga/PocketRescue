@@ -14,13 +14,6 @@ import com.pocketrescue.usb.DriveInfo
 import com.pocketrescue.usb.UsbDriveManager
 import com.pocketrescue.usb.toDriveInfo
 
-/**
- * Step 1 of the build order: prove OTG detection + permission flow works
- * on the real device before any module logic is written.
- *
- * Covers spec section 2 (Permission & Connection Flow) and the
- * Drive Info half of section 3.1.
- */
 @Composable
 fun HomeScreen(onDriveReady: (UsbMassStorageDevice, DriveInfo) -> Unit) {
     val context = LocalContext.current
@@ -67,6 +60,11 @@ fun HomeScreen(onDriveReady: (UsbMassStorageDevice, DriveInfo) -> Unit) {
                 isScanning = false
                 status = "Permission denied"
                 errorMessage = "Pocket Rescue needs USB permission to read the drive. Reconnect and allow access."
+            },
+            onErrorCallback = { msg ->
+                isScanning = false
+                status = "Couldn't initialize drive"
+                errorMessage = msg
             }
         )
     }
