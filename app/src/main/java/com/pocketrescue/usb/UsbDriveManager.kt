@@ -83,8 +83,11 @@ class UsbDriveManager(private val context: Context) {
         } else {
             0
         }
+                val intent = Intent(ACTION_USB_PERMISSION).apply {
+            setPackage(context.packageName)
+        }
         val permissionIntent = PendingIntent.getBroadcast(
-            context, 0, Intent(ACTION_USB_PERMISSION), pendingIntentFlags
+            context, 0, intent, pendingIntentFlags
         )
         usbManager.requestPermission(device.usbDevice, permissionIntent)
     }
