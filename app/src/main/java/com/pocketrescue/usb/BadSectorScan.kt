@@ -22,7 +22,7 @@ object BadSectorScan {
     // partial write (and the LOST.DIR recovery we saw).
     private const val SAFETY_MARGIN_BYTES = 20L * 1024 * 1024 // 20MB
 
-    fun run(rootDir: UsbFile, onProgress: (String) -> Unit = {}): BadSectorScanResult {
+        fun run(rootDir: UsbFile, fileSystem: me.jahnen.libaums.core.fs.FileSystem, onProgress: (String) -> Unit = {}): BadSectorScanResult {
         val badFiles = mutableListOf<String>()
         var filesScanned = 0
         var usedBytesScanned = 0L
@@ -62,12 +62,11 @@ object BadSectorScan {
         try {
             var fileIndex = 0
             val maxFreeSpaceToTest = 2_000L * 1024 * 1024 // cap at 2GB
-            val fs = rootDir.fileSystem
 
             while (freeBytesScanned < maxFreeSpaceToTest) {
                 // Check real remaining free space each loop, and stop with
                 // a safety margin rather than writing right up to the edge.
-                val currentFree = try { fs.freeSpace } catch (e: Exception) { 0L }
+                                val currentFree = try { fileSystem.freeSpace } catch (e: Exception) { 0L }
                 if (currentFree < CHUNK_SIZE + SAFETY_MARGIN_BYTES) {
                     onProgress("Stopping free-space test early (safety margin reached)")
                     break
@@ -79,7 +78,7 @@ object BadSectorScan {
 
                 var testFile: UsbFile? = null
                 try {
-                    testFile = rootDir.createFile(fileName)
+	                    testFile = rootDir.createFile(fileName)
                     testFiles.add(testFile)
 
                     val outStream = UsbFileOutputStream(testFile)

@@ -27,9 +27,10 @@ fun BadSectorScanScreen(device: UsbMassStorageDevice) {
         errorMessage = null
         result = null
         try {
-            val rootDir = device.partitions.first().fileSystem.rootDirectory
+                        val fs = device.partitions.first().fileSystem
+            val rootDir = fs.rootDirectory
             val scanResult = withContext(Dispatchers.IO) {
-                BadSectorScan.run(rootDir) { msg -> progressText = msg }
+                BadSectorScan.run(rootDir, fs) { msg -> progressText = msg }
             }
             result = scanResult
         } catch (e: Throwable) {
