@@ -110,8 +110,8 @@ object BadSectorScan {
         }
 
         val totalIssues = badFiles.size + freeSpaceErrors
-        val totalChecks = (filesScanned + (freeBytesScanned / CHUNK_SIZE)).coerceAtLeast(1)
-        val healthPercent = (100 - (totalIssues * 100 / totalChecks)).coerceIn(0, 100)
+                val totalChecks = (filesScanned.toLong() + (freeBytesScanned / CHUNK_SIZE)).coerceAtLeast(1)
+        val healthPercent = (100 - (totalIssues * 100L / totalChecks)).toInt().coerceIn(0, 100)
 
         return BadSectorScanResult(
             filesScanned = filesScanned,
