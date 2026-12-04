@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import me.jahnen.libaums.core.UsbMassStorageDevice
 import com.pocketrescue.ui.screens.DriveInfoScreen
 import com.pocketrescue.ui.screens.HomeScreen
+import com.pocketrescue.ui.screens.SpeedTestScreen
 import com.pocketrescue.ui.screens.UsbDebugScreen
 import com.pocketrescue.ui.theme.PocketRescueTheme
 import com.pocketrescue.usb.DriveInfo
@@ -39,9 +40,18 @@ class MainActivity : ComponentActivity() {
                                         Text(crashText)
                                     }
                                 }
+                                "speedtest" -> {
+                                    connectedDrive?.let { (device, _) ->
+                                        SpeedTestScreen(device = device)
+                                    }
+                                }
                                 else -> {
-                                    if (connectedDrive != null) {
-                                        DriveInfoScreen(info = connectedDrive!!.second)
+                                    val drive = connectedDrive
+                                    if (drive != null) {
+                                        DriveInfoScreen(
+                                            info = drive.second,
+                                            onRunSpeedTest = { screen = "speedtest" }
+                                        )
                                     } else {
                                         HomeScreen(onDriveReady = { device, info ->
                                             connectedDrive = device to info
@@ -60,6 +70,11 @@ class MainActivity : ComponentActivity() {
                                 screen = if (screen == "crash") "home" else "crash"
                             }) {
                                 Text(if (screen == "crash") "Back" else "View Last Crash")
+                            }
+                            if (screen == "speedtest") {
+                                TextButton(onClick = { screen = "home" }) {
+                                    Text("Back")
+                                }
                             }
                         }
                     }

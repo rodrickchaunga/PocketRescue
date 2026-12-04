@@ -9,7 +9,7 @@ import com.pocketrescue.usb.DriveInfo
 import kotlin.math.roundToInt
 
 @Composable
-fun DriveInfoScreen(info: DriveInfo) {
+fun DriveInfoScreen(info: DriveInfo, onRunSpeedTest: () -> Unit) {
     val capacityGb = info.reportedCapacityBytes / 1_000_000_000.0
     val freeGb = info.freeSpaceBytes / 1_000_000_000.0
     val usedGb = info.usedSpaceBytes / 1_000_000_000.0
@@ -31,15 +31,9 @@ fun DriveInfoScreen(info: DriveInfo) {
         InfoRow("Free", "${freeGb.roundTo(2)} GB")
 
         Spacer(Modifier.height(24.dp))
-        Text(
-            "Next: run the Speed Test, Fake Capacity Test, Bad Sector Scan, " +
-                "or Shortcut Cleaner from the menu below.",
-            style = MaterialTheme.typography.bodySmall
-        )
-
-        // TODO (build order step 2 onward): wire up navigation to
-        // SpeedTestScreen, FakeCapacityScreen, BadSectorScanScreen,
-        // ShortcutCleanerScreen per the spec's build order.
+        Button(onClick = onRunSpeedTest) {
+            Text("Run Speed Test")
+        }
     }
 }
 
