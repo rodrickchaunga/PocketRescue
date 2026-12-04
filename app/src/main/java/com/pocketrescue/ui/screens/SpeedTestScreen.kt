@@ -17,6 +17,7 @@ fun SpeedTestScreen(device: UsbMassStorageDevice) {
     var result by remember { mutableStateOf<SpeedTestResult?>(null) }
     var isRunning by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var runTrigger by remember { mutableStateOf(0) }
 
     suspend fun runTest() {
         isRunning = true
@@ -56,19 +57,17 @@ fun SpeedTestScreen(device: UsbMassStorageDevice) {
                 Spacer(Modifier.height(8.dp))
                 Text(r.rating, style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(16.dp))
-                Button(onClick = {
-                    // caller re-triggers via LaunchedEffect key change isn't ideal here;
-                    // simplest is to expose a retry through a key toggle in parent,
-                    // but for now this button just re-runs via a side effect below.
-                }) { Text("Run Again") }
+                Button(onClick = { runTrigger++ }) { Text("Run Again") }
             }
             errorMessage != null -> {
                 Text(errorMessage ?: "", color = MaterialTheme.colorScheme.error)
+                Spacer(Modifier.height(16.dp))
+                Button(onClick = { runTrigger++ }) { Text("Retry") }
             }
         }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(runTrigger) {
         runTest()
     }
 }
