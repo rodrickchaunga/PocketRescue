@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import me.jahnen.libaums.core.UsbMassStorageDevice
 import com.pocketrescue.ui.screens.BadSectorScanScreen
 import com.pocketrescue.ui.screens.DriveInfoScreen
+import com.pocketrescue.ui.screens.FakeCapacityScreen
 import com.pocketrescue.ui.screens.HomeScreen
 import com.pocketrescue.ui.screens.SpeedTestScreen
 import com.pocketrescue.ui.screens.UsbDebugScreen
@@ -51,6 +52,11 @@ class MainActivity : ComponentActivity() {
                                         BadSectorScanScreen(device = device)
                                     }
                                 }
+                                "fakecapacity" -> {
+                                    connectedDrive?.let { (device, _) ->
+                                        FakeCapacityScreen(device = device)
+                                    }
+                                }
                                 else -> {
                                     val drive = connectedDrive
                                     if (drive != null) {
@@ -82,6 +88,11 @@ class MainActivity : ComponentActivity() {
                                     screen = if (screen == "badsector") "home" else "badsector"
                                 }) {
                                     Text(if (screen == "badsector") "Back" else "Bad Sector Scan")
+                                }
+                                TextButton(onClick = {
+                                    screen = if (screen == "fakecapacity") "home" else "fakecapacity"
+                                }) {
+                                    Text(if (screen == "fakecapacity") "Back" else "Fake Capacity Test")
                                 }
                             }
                         }
