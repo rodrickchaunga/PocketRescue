@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import me.jahnen.libaums.core.UsbMassStorageDevice
+import com.pocketrescue.ui.screens.BadSectorScanScreen
 import com.pocketrescue.ui.screens.DriveInfoScreen
 import com.pocketrescue.ui.screens.HomeScreen
 import com.pocketrescue.ui.screens.SpeedTestScreen
@@ -45,6 +46,11 @@ class MainActivity : ComponentActivity() {
                                         SpeedTestScreen(device = device)
                                     }
                                 }
+                                "badsector" -> {
+                                    connectedDrive?.let { (device, _) ->
+                                        BadSectorScanScreen(device = device)
+                                    }
+                                }
                                 else -> {
                                     val drive = connectedDrive
                                     if (drive != null) {
@@ -71,9 +77,11 @@ class MainActivity : ComponentActivity() {
                             }) {
                                 Text(if (screen == "crash") "Back" else "View Last Crash")
                             }
-                            if (screen == "speedtest") {
-                                TextButton(onClick = { screen = "home" }) {
-                                    Text("Back")
+                            if (connectedDrive != null && screen != "debug" && screen != "crash") {
+                                TextButton(onClick = {
+                                    screen = if (screen == "badsector") "home" else "badsector"
+                                }) {
+                                    Text(if (screen == "badsector") "Back" else "Bad Sector Scan")
                                 }
                             }
                         }
