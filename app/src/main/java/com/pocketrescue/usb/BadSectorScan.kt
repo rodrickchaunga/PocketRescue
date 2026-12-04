@@ -6,7 +6,7 @@ import me.jahnen.libaums.core.fs.UsbFileOutputStream
 
 data class BadSectorScanResult(
     val filesScanned: Int,
-    val badFiles: List<String>, // file paths that threw read errors
+    val badFiles: List<String>,
     val usedSpaceBytesScanned: Long,
     val freeSpaceBytesScanned: Long,
     val freeSpaceErrors: Int,
@@ -17,18 +17,11 @@ object BadSectorScan {
 
     private const val CHUNK_SIZE = 4 * 1024 * 1024 // 4MB
     private const val FREE_SPACE_TEST_FILE_PREFIX = "_pocketrescue_scan_"
+    // Stop testing free space with margin left, instead of trying to hit
+    // the drive exactly full — that edge case is what risked a corrupted
+    // partial write (and the LOST.DIR recovery we saw).
+    private const val SAFETY_MARGIN_BYTES = 20L * 1024 * 1024 // 20MB
 
-    /**
-     * Two passes, both read-only from the user's perspective:
-     * 1. Reads every existing file fully — any read exception marks that file as bad.
-     * 2. Fills current free space with throwaway data, reads it back checking for
-     *    mismatches, then deletes it — this exercises the unused blocks without
-     *    touching any of the user's real files.
-     *
-     * This avoids relying on libaums's internal raw block-device API, which isn't
-     * reliably documented for this library version — safer to stick to the
-     * confirmed-working file I/O layer.
-     */
     fun run(rootDir: UsbFile, onProgress: (String) -> Unit = {}): BadSectorScanResult {
         val badFiles = mutableListOf<String>()
         var filesScanned = 0
@@ -36,7 +29,7 @@ object BadSectorScan {
 
         fun scanDir(dir: UsbFile, path: String) {
             for (file in dir.listFiles()) {
-                if (file.name.startsWith(FREE_SPACE_TEST_FILE_PREFIX)) continue // skip our own leftovers
+                if (file.name.startsWith(FREE_SPACE_TEST_FILE_PREFIX)) continue
                 val fullPath = "$path/${file.name}"
                 if (file.isDirectory) {
                     scanDir(file, fullPath)
@@ -63,54 +56,78 @@ object BadSectorScan {
 
         scanDir(rootDir, "")
 
-        // Pass 2: fill free space with verified test data, read back, clean up.
         var freeBytesScanned = 0L
         var freeSpaceErrors = 0
         val testFiles = mutableListOf<UsbFile>()
         try {
             var fileIndex = 0
-            val maxFreeSpaceToTest = 2_000L * 1024 * 1024 // cap at 2GB to keep scan time reasonable
+            val maxFreeSpaceToTest = 2_000L * 1024 * 1024 // cap at 2GB
+            val fs = rootDir.fileSystem
+
             while (freeBytesScanned < maxFreeSpaceToTest) {
+                // Check real remaining free space each loop, and stop with
+                // a safety margin rather than writing right up to the edge.
+                val currentFree = try { fs.freeSpace } catch (e: Exception) { 0L }
+                if (currentFree < CHUNK_SIZE + SAFETY_MARGIN_BYTES) {
+                    onProgress("Stopping free-space test early (safety margin reached)")
+                    break
+                }
+
                 val chunk = ByteArray(CHUNK_SIZE) { ((it + fileIndex) % 256).toByte() }
                 val fileName = "$FREE_SPACE_TEST_FILE_PREFIX$fileIndex.tmp"
                 onProgress("Testing free space, chunk $fileIndex")
 
-                val testFile = try {
-                    rootDir.createFile(fileName)
+                var testFile: UsbFile? = null
+                try {
+                    testFile = rootDir.createFile(fileName)
+                    testFiles.add(testFile)
+
+                    val outStream = UsbFileOutputStream(testFile)
+                    outStream.write(chunk)
+                    outStream.flush()
+                    outStream.close()
+
+                    val inStream = UsbFileInputStream(testFile)
+                    val readBack = ByteArray(CHUNK_SIZE)
+                    var totalRead = 0
+                    while (totalRead < CHUNK_SIZE) {
+                        val n = inStream.read(readBack, totalRead, CHUNK_SIZE - totalRead)
+                        if (n <= 0) break
+                        totalRead += n
+                    }
+                    inStream.close()
+
+                    if (totalRead != CHUNK_SIZE || !chunk.contentEquals(readBack)) {
+                        freeSpaceErrors++
+                    }
+
+                    // Success — delete this chunk immediately rather than
+                    // waiting until the very end, so a crash partway through
+                    // leaves at most one orphaned file instead of many.
+                    testFile.delete()
+                    testFiles.remove(testFile)
+
+                    freeBytesScanned += CHUNK_SIZE
+                    fileIndex++
                 } catch (e: Exception) {
-                    break // drive is full — stop here, this is expected, not an error
+                    // Treat any write/read failure here as "stop testing free
+                    // space" rather than letting it propagate — a half-written
+                    // file is exactly what risks filesystem corruption.
+                    onProgress("Free space test stopped: ${e.message}")
+                    testFile?.let {
+                        try { it.delete() } catch (ignored: Exception) { }
+                    }
+                    break
                 }
-                testFiles.add(testFile)
-
-                val outStream = UsbFileOutputStream(testFile)
-                outStream.write(chunk)
-                outStream.flush()
-                outStream.close()
-
-                val inStream = UsbFileInputStream(testFile)
-                val readBack = ByteArray(CHUNK_SIZE)
-                var totalRead = 0
-                while (totalRead < CHUNK_SIZE) {
-                    val n = inStream.read(readBack, totalRead, CHUNK_SIZE - totalRead)
-                    if (n <= 0) break
-                    totalRead += n
-                }
-                inStream.close()
-
-                if (totalRead != CHUNK_SIZE || !chunk.contentEquals(readBack)) {
-                    freeSpaceErrors++
-                }
-
-                freeBytesScanned += CHUNK_SIZE
-                fileIndex++
             }
         } finally {
-            // Always clean up test files, even if something above threw
+            // Best-effort cleanup of anything still left (shouldn't normally
+            // be anything, since we delete immediately after each chunk now).
             testFiles.forEach { try { it.delete() } catch (e: Exception) { } }
         }
 
         val totalIssues = badFiles.size + freeSpaceErrors
-                val totalChecks = (filesScanned.toLong() + (freeBytesScanned / CHUNK_SIZE)).coerceAtLeast(1)
+        val totalChecks = (filesScanned.toLong() + (freeBytesScanned / CHUNK_SIZE)).coerceAtLeast(1)
         val healthPercent = (100 - (totalIssues * 100L / totalChecks)).toInt().coerceIn(0, 100)
 
         return BadSectorScanResult(
